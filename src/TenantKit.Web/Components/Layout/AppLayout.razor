@@ -4,17 +4,26 @@
 <div class="app">
     <aside class="sidebar">
         <a href="/app" class="brand"><span class="logo">T</span> TenantKit</a>
-        <div class="workspace">
-            <div class="ws-avatar">@Initials(tenant?.Name)</div>
-            <div>
-                <div class="ws-name">@tenant?.Name</div>
-                @if (tenant is not null) { <PlanBadge Plan="tenant.Plan" /> }
+        @if (tenant is not null)
+        {
+            <div class="workspace">
+                <div class="ws-avatar">@Initials(tenant.Name)</div>
+                <div>
+                    <div class="ws-name">@tenant.Name</div>
+                    <PlanBadge Plan="tenant.Plan" />
+                </div>
             </div>
-        </div>
+        }
+        else
+        {
+            <div class="workspace"><div class="ws-avatar"><Icon Name="shield" /></div><div><div class="ws-name">Platform</div><span class="badge">All workspaces</span></div></div>
+        }
         <nav class="side-nav">
-            <NavLink href="/app" Match="NavLinkMatch.All"><Icon Name="home" /> Dashboard</NavLink>
-            <NavLink href="/app/projects"><Icon Name="folder" /> Projects</NavLink>
-            <NavLink href="/app/team"><Icon Name="users" /> Team</NavLink>
+            <AuthorizeView Policy="@Policies.TenantMember">
+                <NavLink href="/app" Match="NavLinkMatch.All"><Icon Name="home" /> Dashboard</NavLink>
+                <NavLink href="/app/projects"><Icon Name="folder" /> Projects</NavLink>
+                <NavLink href="/app/team"><Icon Name="users" /> Team</NavLink>
+            </AuthorizeView>
             <AuthorizeView Policy="@Policies.TenantOwner">
                 <NavLink href="/app/billing"><Icon Name="card" /> Billing</NavLink>
             </AuthorizeView>
@@ -29,7 +38,7 @@
             <AuthorizeView>
                 <div class="me">
                     <div class="me-name">@context.User.FindFirst(AppClaims.DisplayName)?.Value</div>
-                    <div class="muted small">@context.User.Identity?.Name · @(context.User.FindFirst(AppClaims.TenantRole)?.Value ?? "Admin")</div>
+                    <div class="muted small">@context.User.Identity?.Name · @(context.User.FindFirst(AppClaims.TenantRole)?.Value ?? "Platform admin")</div>
                 </div>
                 <form method="post" action="/account/logout"><AntiforgeryToken /><button class="btn btn-ghost btn-sm">Sign out</button></form>
             </AuthorizeView>

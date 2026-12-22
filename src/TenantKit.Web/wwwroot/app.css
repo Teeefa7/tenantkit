@@ -9,6 +9,7 @@
 body { margin: 0; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.5; }
 a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: underline; }
+h1:focus { outline: none; }
 h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -.02em; }
 h2 { font-size: 16px; margin: 0 0 12px; }
 h3 { margin: 0 0 8px; }
