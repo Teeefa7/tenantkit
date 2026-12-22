@@ -1,4 +1,5 @@
 @page "/login"
+@inject IHostEnvironment Env
 <PageTitle>Sign in · TenantKit</PageTitle>
 <div class="auth-wrap">
     <div class="card auth-card">
@@ -17,15 +18,20 @@
         <h3>Demo accounts</h3>
         <p class="muted small">Password for all: <code>@Seeder.DemoPassword</code></p>
         <table class="table compact">
-            <tr><td>owner@acme.demo</td><td>Owner · Pro</td></tr>
-            <tr><td>member@acme.demo</td><td>Member · Pro</td></tr>
-            <tr><td>owner@northwind.demo</td><td>Owner · Free (at limit)</td></tr>
-            <tr><td>owner@blueharbor.demo</td><td>Owner · Business</td></tr>
-            <tr><td>admin@tenantkit.demo</td><td>Platform admin</td></tr>
+            @foreach (var (email, role) in Demo)
+            {
+                <tr><td>@email</td><td>@role</td>
+                    <td class="right">@if (Env.IsDevelopment()) { <form method="post" action="/account/demo-login"><AntiforgeryToken /><input type="hidden" name="email" value="@email" /><button class="btn btn-ghost btn-sm">Sign in</button></form> }</td></tr>
+            }
         </table>
     </div>
 </div>
 @code {
     [SupplyParameterFromQuery] public string? Error { get; set; }
     [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+    private static readonly (string Email, string Role)[] Demo =
+    [
+        ("owner@acme.demo", "Owner · Pro"), ("member@acme.demo", "Member · Pro"), ("owner@northwind.demo", "Owner · Free (at limit)"),
+        ("owner@blueharbor.demo", "Owner · Business"), ("admin@tenantkit.demo", "Platform admin"),
+    ];
 }

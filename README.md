@@ -25,7 +25,7 @@ cd src/TenantKit.Web
 dotnet run --urls http://localhost:5090
 ```
 
-Open http://localhost:5090 and sign in with a demo account (password `Demo#2026`):
+Open http://localhost:5090 and sign in with a demo account (password `Demo#2026`), or use the one-click **Sign in** buttons on the sign-in page (Development only):
 
 | Account | Workspace | Shows |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ SQLite is used by default, and 24 workspaces of fake data are created on first s
 dotnet test
 ```
 
-13 integration tests run the real app against a temporary SQLite database:
+14 integration tests run the real app against a temporary SQLite database:
 
 - query filter returns only the current tenant's rows; new rows are stamped; cross-tenant writes throw
 - another workspace's project page is 404; anonymous users go to sign-in
@@ -62,6 +62,7 @@ dotnet test
 - the Free plan blocks the 4th project; signup creates a workspace and its Owner
 - webhooks: wrong signature rejected, old (replayed) events rejected, retried event processed once, payment failure sets past due, cancellation moves to Free
 - API: missing key 401, Free plan 403, Pro key sees only its own projects and can create
+- one-click demo sign-in works only for seeded demo accounts, and only in Development
 
 ## Project layout
 

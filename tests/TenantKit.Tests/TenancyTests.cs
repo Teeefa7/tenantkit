@@ -124,3 +124,20 @@ public class TenancyTests(AppFactory app) : IClassFixture<AppFactory>
         Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/app")).StatusCode);
     }
 }
+
+public class DemoLoginTests(AppFactory app) : IClassFixture<AppFactory>
+{
+    [Fact]
+    public async Task Demo_sign_in_works_only_for_seeded_demo_accounts()
+    {
+        var c = app.Browser();
+        var token = await AppFactory.TokenAsync(c, "/login");
+        var ok = await c.PostAsync("/account/demo-login", new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["email"] = "owner@acme.demo" }));
+        Assert.Equal("/app", ok.Headers.Location?.OriginalString);
+
+        var other = app.Browser();
+        token = await AppFactory.TokenAsync(other, "/login");
+        var refused = await other.PostAsync("/account/demo-login", new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["email"] = "jane@widgets.test" }));
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, refused.StatusCode);
+    }
+}

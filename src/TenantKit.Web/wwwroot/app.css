@@ -66,7 +66,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 /* auth */
 .auth-wrap { display: flex; gap: 24px; justify-content: center; align-items: flex-start; padding: 48px 24px; flex-wrap: wrap; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-.auth-card { width: 400px; } .demo-card { width: 380px; }
+.auth-card { width: 400px; } .demo-card { width: 460px; }
 label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 14px; }
 input:not([type=checkbox]), select, textarea { display: block; width: 100%; margin-top: 6px; padding: 9px 12px; border: 1px solid #d5d9e4; border-radius: 9px; font: inherit; background: #fff; }
 input:focus, select:focus, textarea:focus { outline: 2px solid #c7d2fe; border-color: var(--brand); }

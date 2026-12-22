@@ -64,6 +64,16 @@ public static partial class AccountEndpoints
             return Results.Redirect("/app");
         });
 
+        // One-click demo sign-in, so visitors can try each role without typing a password. Development only, seeded *.demo accounts only.
+        g.MapPost("/demo-login", async ([FromForm] string email, IHostEnvironment env, UserManager<AppUser> users, SignInManager<AppUser> signIn) =>
+        {
+            if (!env.IsDevelopment() || !email.EndsWith(".demo", StringComparison.OrdinalIgnoreCase)) return Results.NotFound();
+            var user = await users.FindByEmailAsync(email);
+            if (user is null) return Results.Redirect("/login?error=1");
+            await signIn.SignInAsync(user, isPersistent: false);
+            return Results.Redirect(user.IsPlatformAdmin ? "/admin" : "/app");
+        });
+
         g.MapPost("/logout", async (SignInManager<AppUser> signIn) =>
         {
             await signIn.SignOutAsync();
