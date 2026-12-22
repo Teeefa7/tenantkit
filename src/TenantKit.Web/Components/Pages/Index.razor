@@ -1,0 +1,26 @@
+@page "/"
+<PageTitle>TenantKit · Multi-tenant SaaS starter</PageTitle>
+<section class="hero">
+    <div class="hero-text">
+        <span class="eyebrow">ASP.NET Core · Blazor · Stripe</span>
+        <h1>Project workspaces for small teams</h1>
+        <p class="lead">Each company gets its own workspace, team roles and plan. Upgrade with Stripe Checkout, manage it in the billing portal, and connect your tools with a REST API.</p>
+        <div class="hero-cta"><a class="btn btn-primary" href="/signup">Create a workspace</a> <a class="btn btn-ghost" href="/login">Try the demo</a></div>
+        <p class="muted small">Demo logins on the sign-in page. All data is fake.</p>
+    </div>
+</section>
+<section id="pricing" class="pricing">
+    <h2>Simple pricing</h2>
+    <div class="plans">
+        @foreach (var p in Plans.All)
+        {
+            <div class="plan-card @(p.Code == PlanCode.Pro ? "featured" : "")">
+                @if (p.Code == PlanCode.Pro) { <span class="ribbon">Most popular</span> }
+                <h3>@p.Name</h3>
+                <div class="price">$@p.MonthlyPrice.ToString("0")<span>/month</span></div>
+                <ul>@foreach (var f in p.Features) { <li><Icon Name="check" /> @f</li> }</ul>
+                <a class="btn @(p.Code == PlanCode.Pro ? "btn-primary" : "btn-ghost") btn-block" href="/signup">Get started</a>
+            </div>
+        }
+    </div>
+</section>

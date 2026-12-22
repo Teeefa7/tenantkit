@@ -1,0 +1,73 @@
+@* Interactive (Blazor Server) work item list: add, tick and assign without page reloads. *@
+@inject AppDbContext Db
+@inject TenantContext TenantCtx
+<div class="grid-side">
+    <div class="card">
+        <div class="card-head">
+            <h2>Work items</h2>
+            <div class="seg">
+                <button class="@(filter == "all" ? "on" : "")" @onclick='() => filter = "all"'>All (@items.Count)</button>
+                <button class="@(filter == "open" ? "on" : "")" @onclick='() => filter = "open"'>Open (@items.Count(i => !i.Done))</button>
+                <button class="@(filter == "done" ? "on" : "")" @onclick='() => filter = "done"'>Done (@items.Count(i => i.Done))</button>
+            </div>
+        </div>
+        <div class="bar"><div class="fill" style="width:@Pct%"></div></div>
+        <p class="muted small">@Pct% complete</p>
+        <ul class="items">
+            @foreach (var i in Visible)
+            {
+                <li class="@(i.Done ? "done" : "")">
+                    <label class="check"><input type="checkbox" checked="@i.Done" @onchange="() => Toggle(i)" /><span>@i.Title</span></label>
+                    @if (!string.IsNullOrEmpty(i.Assignee)) { <span class="chip">@i.Assignee</span> }
+                </li>
+            }
+        </ul>
+    </div>
+    <div class="card">
+        <h2>Add work item</h2>
+        <EditForm Model="draft" OnValidSubmit="Add" FormName="add-item">
+            <label>Title <InputText @bind-Value="draft.Title" maxlength="200" /></label>
+            <label>Assignee <InputText @bind-Value="draft.Assignee" /></label>
+            <button class="btn btn-primary btn-block" disabled="@string.IsNullOrWhiteSpace(draft.Title)">Add</button>
+        </EditForm>
+        <p class="hint">Changes save instantly over the live connection.</p>
+    </div>
+</div>
+@code {
+    [Parameter, EditorRequired] public int ProjectId { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> Auth { get; set; } = default!;
+    private List<WorkItem> items = [];
+    private string filter = "all";
+    private Draft draft = new();
+    private class Draft { public string Title { get; set; } = ""; public string? Assignee { get; set; } }
+
+    private IEnumerable<WorkItem> Visible => filter switch
+    {
+        "open" => items.Where(i => !i.Done),
+        "done" => items.Where(i => i.Done),
+        _ => items,
+    };
+    private int Pct => items.Count == 0 ? 0 : items.Count(i => i.Done) * 100 / items.Count;
+
+    protected override async Task OnInitializedAsync()
+    {
+        TenantCtx.SetFromUser((await Auth).User); // the interactive circuit has its own scope
+        items = await Db.WorkItems.Where(i => i.ProjectId == ProjectId).OrderBy(i => i.Done).ThenBy(i => i.Id).ToListAsync();
+    }
+
+    private async Task Toggle(WorkItem i)
+    {
+        i.Done = !i.Done;
+        await Db.SaveChangesAsync();
+    }
+
+    private async Task Add()
+    {
+        if (string.IsNullOrWhiteSpace(draft.Title)) return;
+        var item = new WorkItem { ProjectId = ProjectId, Title = draft.Title.Trim(), Assignee = draft.Assignee?.Trim() };
+        Db.WorkItems.Add(item);
+        await Db.SaveChangesAsync();
+        items.Insert(items.FindIndex(x => x.Done) is var idx and >= 0 ? idx : items.Count, item);
+        draft = new();
+    }
+}

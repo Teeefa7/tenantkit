@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+<div class="public">
+    <header class="public-nav">
+        <a href="/" class="brand"><span class="logo">T</span> TenantKit</a>
+        <nav>
+            <a href="/#pricing">Pricing</a>
+            <a href="/swagger">API</a>
+            <AuthorizeView>
+                <Authorized><a class="btn btn-primary btn-sm" href="/app">Open app</a></Authorized>
+                <NotAuthorized><a href="/login">Sign in</a> <a class="btn btn-primary btn-sm" href="/signup">Start free</a></NotAuthorized>
+            </AuthorizeView>
+        </nav>
+    </header>
+    @Body
+</div>

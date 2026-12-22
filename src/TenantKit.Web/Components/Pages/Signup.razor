@@ -1,0 +1,27 @@
+@page "/signup"
+<PageTitle>Create a workspace · TenantKit</PageTitle>
+<div class="auth-wrap single">
+    <div class="card auth-card">
+        <h1>Create your workspace</h1>
+        <p class="muted">Free plan, no card needed. Upgrade any time.</p>
+        <Alert Kind="danger" Text="@ErrorText" />
+        <form method="post" action="/account/signup">
+            <AntiforgeryToken />
+            <label>Company name <input name="company" required maxlength="100" /></label>
+            <label>Your name <input name="name" required maxlength="80" /></label>
+            <label>Work email <input name="email" type="email" required autocomplete="username" /></label>
+            <label>Password <input name="password" type="password" required minlength="8" autocomplete="new-password" /><span class="hint">At least 8 characters, with a number and upper and lower case letters.</span></label>
+            <button class="btn btn-primary btn-block">Create workspace</button>
+        </form>
+    </div>
+</div>
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    private string? ErrorText => Error switch
+    {
+        "email" => "An account with that email already exists.",
+        "password" => "The password doesn't meet the rules below.",
+        "company" => "Enter a company name.",
+        _ => null,
+    };
+}

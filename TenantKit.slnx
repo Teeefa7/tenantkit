@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TenantKit.Core/TenantKit.Core.csproj" />
+    <Project Path="src/TenantKit.Web/TenantKit.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TenantKit.Tests/TenantKit.Tests.csproj" />
+  </Folder>
+</Solution>

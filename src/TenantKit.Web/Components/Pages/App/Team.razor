@@ -1,0 +1,78 @@
+@page "/app/team"
+@layout AppLayout
+@attribute [Authorize(Policy = Policies.TenantMember)]
+@inject AppDbContext Db
+@inject TenantContext TenantCtx
+@inject PlanService PlanService
+@inject NavigationManager Nav
+<PageTitle>Team · TenantKit</PageTitle>
+<div class="page-head"><div><h1>Team</h1><p class="muted">@members.Count member(s), @usage?.PendingInvites pending · limit @(usage?.Plan.MaxMembers?.ToString() ?? "unlimited")</p></div></div>
+<Alert Kind="warning" Text="@Limit" />
+<Alert Kind="danger" Text="@(Error == "exists" ? "That person already has an account." : Error == "remove" ? "That member can't be removed." : null)" />
+@if (invited is not null)
+{
+    <div class="alert alert-success">Invitation created for <b>@invited.Email</b>. Send them this link: <code class="copy">@Nav.BaseUri@("invite/" + invited.Token)</code></div>
+}
+<div class="grid-side">
+    <div class="card">
+        <table class="table">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var m in members)
+                {
+                    <tr>
+                        <td><span class="avatar">@m.DisplayName[..1]</span> @m.DisplayName</td>
+                        <td class="muted">@m.Email</td>
+                        <td><span class="badge role-@m.Role.ToString().ToLowerInvariant()">@m.Role</span></td>
+                        <td class="right">
+                            <AuthorizeView Policy="@Policies.TenantAdmin">
+                                @if (m.Role != TenantRole.Owner)
+                                {
+                                    <form method="post" action="/app/actions/team/@m.Id/remove"><AntiforgeryToken /><button class="btn btn-ghost btn-sm">Remove</button></form>
+                                }
+                            </AuthorizeView>
+                        </td>
+                    </tr>
+                }
+                @foreach (var i in pending)
+                {
+                    <tr class="pending"><td class="muted">Invited</td><td class="muted">@i.Email</td><td><span class="badge">@i.Role</span></td><td class="right muted small">expires @i.ExpiresAt.ToString("MMM d")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <AuthorizeView Policy="@Policies.TenantAdmin">
+        <Authorized>
+            <div class="card">
+                <h2>Invite someone</h2>
+                <form method="post" action="/app/actions/team/invite">
+                    <AntiforgeryToken />
+                    <label>Email <input name="email" type="email" required /></label>
+                    <label>Role
+                        <select name="role"><option value="Member">Member: works on projects</option><option value="Admin">Admin: also manages team and API</option></select>
+                    </label>
+                    <button class="btn btn-primary btn-block">Create invite link</button>
+                </form>
+                <p class="hint">Members can't see billing. Only the Owner changes the plan.</p>
+            </div>
+        </Authorized>
+        <NotAuthorized><div class="card"><h2>Roles</h2><p class="muted">Only Owners and Admins can invite or remove people.</p></div></NotAuthorized>
+    </AuthorizeView>
+</div>
+@code {
+    [SupplyParameterFromQuery] public string? Limit { get; set; }
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public int? Invited { get; set; }
+    private List<AppUser> members = [];
+    private List<Invitation> pending = [];
+    private Invitation? invited;
+    private Usage? usage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        usage = await PlanService.GetUsageAsync();
+        members = await Db.Users.Where(u => u.TenantId == TenantCtx.TenantId).OrderBy(u => u.Role).ThenBy(u => u.DisplayName).ToListAsync();
+        pending = await Db.Invitations.Where(i => i.AcceptedAt == null && i.ExpiresAt > DateTime.UtcNow).ToListAsync();
+        if (Invited is { } id) invited = pending.FirstOrDefault(i => i.Id == id);
+    }
+}

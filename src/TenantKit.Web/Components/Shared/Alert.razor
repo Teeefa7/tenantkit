@@ -1,0 +1,9 @@
+@if (!string.IsNullOrEmpty(Text))
+{
+    <div class="alert alert-@Kind" role="status">@Text @ChildContent</div>
+}
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string Kind { get; set; } = "info";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

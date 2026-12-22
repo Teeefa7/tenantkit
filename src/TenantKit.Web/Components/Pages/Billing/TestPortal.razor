@@ -1,0 +1,14 @@
+@page "/billing/test-portal"
+@attribute [Authorize(Policy = Policies.TenantOwner)]
+<PageTitle>Test billing portal · TenantKit</PageTitle>
+<div class="auth-wrap single">
+    <div class="card checkout">
+        <span class="badge test">TEST MODE</span>
+        <h1>Billing portal</h1>
+        <p class="muted">Each button sends a signed Stripe-format webhook event, so you can see how the app reacts.</p>
+        <form method="post" action="/billing/test-portal/pay"><AntiforgeryToken /><button class="btn btn-ghost btn-block">Simulate <code>invoice.paid</code></button></form>
+        <form method="post" action="/billing/test-portal/fail"><AntiforgeryToken /><button class="btn btn-ghost btn-block">Simulate <code>invoice.payment_failed</code></button></form>
+        <form method="post" action="/billing/test-portal/cancel"><AntiforgeryToken /><button class="btn btn-ghost btn-block danger">Cancel subscription (<code>customer.subscription.deleted</code>)</button></form>
+        <a href="/app/billing" class="muted small">Back to billing</a>
+    </div>
+</div>

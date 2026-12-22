@@ -1,0 +1,30 @@
+@page "/billing/test-checkout"
+@attribute [Authorize(Policy = Policies.TenantOwner)]
+@inject PlanService PlanService
+<PageTitle>Test checkout · TenantKit</PageTitle>
+<div class="auth-wrap single">
+    <div class="card checkout">
+        <span class="badge test">TEST MODE</span>
+        <h1>Subscribe to @plan.Name</h1>
+        <p class="muted">@tenantName</p>
+        <div class="checkout-line"><span>@plan.Name plan, monthly</span><b>$@plan.MonthlyPrice.ToString("0.00")</b></div>
+        <div class="checkout-line total"><span>Due today</span><b>$@plan.MonthlyPrice.ToString("0.00")</b></div>
+        <form method="post" action="/billing/test-checkout/pay">
+            <AntiforgeryToken /><input type="hidden" name="plan" value="@plan.Code" />
+            <button class="btn btn-primary btn-block">Pay $@plan.MonthlyPrice.ToString("0.00") (test)</button>
+        </form>
+        <p class="hint">No card and no real charge. Paying here sends a signed <code>checkout.session.completed</code> event through the same webhook handler that real Stripe events use. Set <code>Billing:Provider=Stripe</code> to use Stripe Checkout.</p>
+        <a href="/app/billing" class="muted small">Cancel</a>
+    </div>
+</div>
+@code {
+    [SupplyParameterFromQuery(Name = "plan")] public string? PlanParam { get; set; }
+    private Plan plan = Plans.Pro;
+    private string tenantName = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Plans.TryParse(PlanParam, out var code) && code != PlanCode.Free) plan = Plans.Get(code);
+        tenantName = (await PlanService.CurrentTenantAsync()).Name;
+    }
+}

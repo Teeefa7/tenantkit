@@ -1,0 +1,10 @@
+<div class="usage">
+    <div class="usage-head"><span>@Label</span><span class="muted">@Used @(Max is null ? "· unlimited" : $"of {Max}")</span></div>
+    <div class="bar"><div class="fill @(Pct >= 100 ? "full" : Pct >= 80 ? "warn" : "")" style="width:@(Max is null ? 8 : Pct)%"></div></div>
+</div>
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public int Used { get; set; }
+    [Parameter] public int? Max { get; set; }
+    private int Pct => Max is > 0 ? Math.Min(100, Used * 100 / Max.Value) : 0;
+}

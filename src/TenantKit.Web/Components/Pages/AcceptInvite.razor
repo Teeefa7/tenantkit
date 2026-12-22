@@ -1,0 +1,37 @@
+@page "/invite/{Token}"
+@inject AppDbContext Db
+@inject TenantContext TenantCtx
+<PageTitle>Join workspace · TenantKit</PageTitle>
+<div class="auth-wrap single">
+    <div class="card auth-card">
+        @if (invite is null)
+        {
+            <h1>Invitation not found</h1>
+            <p class="muted">The link may have expired or already been used.</p>
+        }
+        else
+        {
+            <h1>Join @tenantName</h1>
+            <p class="muted">You were invited as <b>@invite.Role</b> with <b>@invite.Email</b>.</p>
+            <form method="post" action="/account/accept-invite">
+                <AntiforgeryToken />
+                <input type="hidden" name="token" value="@Token" />
+                <label>Your name <input name="name" required /></label>
+                <label>Choose a password <input name="password" type="password" required minlength="8" autocomplete="new-password" /></label>
+                <button class="btn btn-primary btn-block">Join workspace</button>
+            </form>
+        }
+    </div>
+</div>
+@code {
+    [Parameter] public string Token { get; set; } = "";
+    private Invitation? invite;
+    private string? tenantName;
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var _ = TenantCtx.AsPlatform();
+        invite = await Db.Invitations.AsNoTracking().FirstOrDefaultAsync(i => i.Token == Token && i.AcceptedAt == null && i.ExpiresAt > DateTime.UtcNow);
+        if (invite is not null) tenantName = await Db.Tenants.Where(t => t.Id == invite.TenantId).Select(t => t.Name).FirstAsync();
+    }
+}

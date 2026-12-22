@@ -1,0 +1,31 @@
+@page "/login"
+<PageTitle>Sign in · TenantKit</PageTitle>
+<div class="auth-wrap">
+    <div class="card auth-card">
+        <h1>Sign in</h1>
+        <Alert Kind="danger" Text="@(Error == "1" ? "Email or password is wrong." : Error == "invite" ? "That invitation link is no longer valid." : null)" />
+        <form method="post" action="/account/login">
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+            <label>Email <input name="email" type="email" required autocomplete="username" value="owner@acme.demo" /></label>
+            <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+            <button class="btn btn-primary btn-block">Sign in</button>
+        </form>
+        <p class="muted small center">New here? <a href="/signup">Create a workspace</a></p>
+    </div>
+    <div class="card demo-card">
+        <h3>Demo accounts</h3>
+        <p class="muted small">Password for all: <code>@Seeder.DemoPassword</code></p>
+        <table class="table compact">
+            <tr><td>owner@acme.demo</td><td>Owner · Pro</td></tr>
+            <tr><td>member@acme.demo</td><td>Member · Pro</td></tr>
+            <tr><td>owner@northwind.demo</td><td>Owner · Free (at limit)</td></tr>
+            <tr><td>owner@blueharbor.demo</td><td>Owner · Business</td></tr>
+            <tr><td>admin@tenantkit.demo</td><td>Platform admin</td></tr>
+        </table>
+    </div>
+</div>
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+}

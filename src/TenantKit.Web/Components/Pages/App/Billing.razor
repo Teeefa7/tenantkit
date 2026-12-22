@@ -1,0 +1,73 @@
+@page "/app/billing"
+@layout AppLayout
+@attribute [Authorize(Policy = Policies.TenantOwner)]
+@inject AppDbContext Db
+@inject PlanService PlanService
+@inject TenantKit.Web.Billing.IBillingProvider Provider
+<PageTitle>Billing · TenantKit</PageTitle>
+<div class="page-head">
+    <div><h1>Billing</h1><p class="muted">Payments run through @(Provider.Name == "Stripe" ? "Stripe" : "the test checkout (Stripe-format events)").</p></div>
+    @if (tenant?.BillingSubscriptionId is not null)
+    {
+        <form method="post" action="/billing/portal"><AntiforgeryToken /><button class="btn btn-ghost">Manage subscription</button></form>
+    }
+</div>
+<Alert Kind="success" Text="@(Upgraded == 1 ? "Payment received. Your new plan is active." : null)" />
+@if (tenant is not null && usage is not null)
+{
+    <div class="card current-plan">
+        <div>
+            <span class="muted small">Current plan</span>
+            <div class="plan-line"><h2>@usage.Plan.Name</h2><span class="badge status-@tenant.Status.ToString().ToLowerInvariant()">@tenant.Status</span></div>
+            <span class="muted">$@usage.Plan.MonthlyPrice.ToString("0")/month @(tenant.CurrentPeriodEnd is { } end && tenant.Plan != PlanCode.Free ? $"· renews {end:MMM d, yyyy}" : "")</span>
+        </div>
+        <div class="usage-mini">
+            <UsageBar Label="Projects" Used="usage.Projects" Max="usage.Plan.MaxProjects" />
+            <UsageBar Label="Members" Used="usage.Members + usage.PendingInvites" Max="usage.Plan.MaxMembers" />
+        </div>
+    </div>
+    <div class="plans compact">
+        @foreach (var p in Plans.All)
+        {
+            var current = p.Code == tenant.Plan;
+            <div class="plan-card @(current ? "current" : "")">
+                <h3>@p.Name</h3>
+                <div class="price">$@p.MonthlyPrice.ToString("0")<span>/month</span></div>
+                <ul>@foreach (var f in p.Features) { <li><Icon Name="check" /> @f</li> }</ul>
+                @if (current) { <button class="btn btn-ghost btn-block" disabled>Current plan</button> }
+                else if (p.Code == PlanCode.Free) { <p class="hint center">Cancel in “Manage subscription” to move to Free.</p> }
+                else
+                {
+                    <form method="post" action="/billing/checkout"><AntiforgeryToken /><input type="hidden" name="plan" value="@p.Code" />
+                        <button class="btn btn-primary btn-block">@(p.MonthlyPrice > usage.Plan.MonthlyPrice ? "Upgrade" : "Switch") to @p.Name</button></form>
+                }
+            </div>
+        }
+    </div>
+    <div class="card">
+        <h2>Billing history</h2>
+        <table class="table">
+            <thead><tr><th>Date</th><th>Event</th><th class="right">Amount</th></tr></thead>
+            <tbody>
+                @foreach (var e in history)
+                {
+                    <tr><td class="muted">@e.CreatedAt.ToString("MMM d, yyyy")</td><td><span class="dot dot-@e.Type"></span>@e.Description</td><td class="right">@(e.Amount == 0 ? "" : $"${e.Amount:0.00}")</td></tr>
+                }
+                @if (history.Count == 0) { <tr><td colspan="3" class="muted center">No payments yet.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+}
+@code {
+    [SupplyParameterFromQuery] public int? Upgraded { get; set; }
+    private Tenant? tenant;
+    private Usage? usage;
+    private List<BillingEvent> history = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        tenant = await PlanService.CurrentTenantAsync();
+        usage = await PlanService.GetUsageAsync();
+        history = await Db.BillingEvents.OrderByDescending(e => e.CreatedAt).Take(12).ToListAsync();
+    }
+}

@@ -1,0 +1,63 @@
+@page "/admin"
+@layout AppLayout
+@attribute [Authorize(Policy = Policies.PlatformAdmin)]
+@inject AppDbContext Db
+@inject TenantContext TenantCtx
+<PageTitle>Platform admin · TenantKit</PageTitle>
+<div class="page-head"><div><h1>Platform admin</h1><p class="muted">All workspaces, across tenants</p></div></div>
+<div class="stats">
+    <div class="stat"><span class="stat-label">MRR</span><span class="stat-value">$@mrr.ToString("N0")</span><span class="stat-sub">monthly recurring revenue</span></div>
+    <div class="stat"><span class="stat-label">Workspaces</span><span class="stat-value">@rows.Count</span><span class="stat-sub">@newThisMonth new this month</span></div>
+    <div class="stat"><span class="stat-label">Paying</span><span class="stat-value">@paying</span><span class="stat-sub">@(rows.Count == 0 ? 0 : paying * 100 / rows.Count)% conversion</span></div>
+    <div class="stat"><span class="stat-label">Past due</span><span class="stat-value @(pastDue > 0 ? "text-danger" : "")">@pastDue</span><span class="stat-sub">need a card update</span></div>
+</div>
+<div class="grid-side wide">
+    <div class="card">
+        <h2>Workspaces</h2>
+        <table class="table">
+            <thead><tr><th>Workspace</th><th>Plan</th><th>Status</th><th class="right">Users</th><th class="right">Projects</th><th>Since</th></tr></thead>
+            <tbody>
+                @foreach (var r in rows)
+                {
+                    <tr><td class="strong">@r.Name<div class="muted small">@r.Slug</div></td><td><PlanBadge Plan="r.Plan" /></td>
+                        <td><span class="badge status-@r.Status.ToString().ToLowerInvariant()">@r.Status</span></td>
+                        <td class="right">@r.Users</td><td class="right">@r.Projects</td><td class="muted">@r.CreatedAt.ToString("MMM yyyy")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card">
+        <h2>Plan mix</h2>
+        @foreach (var p in Plans.All)
+        {
+            var n = rows.Count(r => r.Plan == p.Code);
+            <div class="mix"><PlanBadge Plan="p.Code" /><div class="bar thin"><div class="fill plan-@p.Code.ToString().ToLowerInvariant()" style="width:@(rows.Count == 0 ? 0 : n * 100 / rows.Count)%"></div></div><b>@n</b></div>
+        }
+        <h2 class="mt">Recent webhook events</h2>
+        <ul class="events">
+            @foreach (var e in events) { <li><code>@e.Type</code><span class="muted small">@e.ProcessedAt.ToString("MMM d, HH:mm")</span></li> }
+            @if (events.Count == 0) { <li class="muted">None yet. Upgrade a workspace to see one.</li> }
+        </ul>
+    </div>
+</div>
+@code {
+    private record Row(string Name, string Slug, PlanCode Plan, SubscriptionStatus Status, int Users, int Projects, DateTime CreatedAt);
+    private List<Row> rows = [];
+    private List<ProcessedWebhookEvent> events = [];
+    private decimal mrr;
+    private int paying, pastDue, newThisMonth;
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var _ = TenantCtx.AsPlatform();
+        var tenants = await Db.Tenants.AsNoTracking().OrderByDescending(t => t.CreatedAt).ToListAsync();
+        var users = await Db.Users.Where(u => u.TenantId != null).GroupBy(u => u.TenantId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key!.Value, x => x.N);
+        var projects = await Db.Projects.GroupBy(p => p.TenantId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N);
+        rows = tenants.Select(t => new Row(t.Name, t.Slug, t.Plan, t.Status, users.GetValueOrDefault(t.Id), projects.GetValueOrDefault(t.Id), t.CreatedAt)).ToList();
+        mrr = tenants.Where(t => t.Status != SubscriptionStatus.Canceled).Sum(t => Plans.Get(t.Plan).MonthlyPrice);
+        paying = tenants.Count(t => t.Plan != PlanCode.Free);
+        pastDue = tenants.Count(t => t.Status == SubscriptionStatus.PastDue);
+        newThisMonth = tenants.Count(t => t.CreatedAt > DateTime.UtcNow.AddDays(-30));
+        events = await Db.ProcessedWebhookEvents.OrderByDescending(e => e.ProcessedAt).Take(6).ToListAsync();
+    }
+}

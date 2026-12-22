@@ -1,0 +1,57 @@
+@page "/app/projects"
+@layout AppLayout
+@attribute [Authorize(Policy = Policies.TenantMember)]
+@inject AppDbContext Db
+@inject PlanService PlanService
+<PageTitle>Projects · TenantKit</PageTitle>
+<div class="page-head">
+    <div><h1>Projects</h1><p class="muted">@rows.Count of @(usage?.Plan.MaxProjects?.ToString() ?? "unlimited") on the @usage?.Plan.Name plan</p></div>
+</div>
+<Alert Kind="warning" Text="@Limit">
+    <AuthorizeView Policy="@Policies.TenantOwner"><a href="/app/billing">See plans →</a></AuthorizeView>
+</Alert>
+<div class="grid-side">
+    <div class="card">
+        <table class="table">
+            <thead><tr><th>Project</th><th>Progress</th><th>Open</th><th>Created</th></tr></thead>
+            <tbody>
+                @foreach (var r in rows)
+                {
+                    <tr>
+                        <td><a href="/app/projects/@r.Id" class="strong">@r.Name</a><div class="muted small">@r.Description</div></td>
+                        <td style="width:30%"><div class="bar thin"><div class="fill" style="width:@r.Pct%"></div></div></td>
+                        <td>@r.Open</td>
+                        <td class="muted">@r.CreatedAt.ToString("MMM d, yyyy")</td>
+                    </tr>
+                }
+                @if (rows.Count == 0) { <tr><td colspan="4" class="muted center">No projects yet.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    <div class="card">
+        <h2>New project</h2>
+        <form method="post" action="/app/actions/projects">
+            <AntiforgeryToken />
+            <label>Name <input name="name" required maxlength="120" /></label>
+            <label>Description <textarea name="description" rows="3"></textarea></label>
+            <button class="btn btn-primary btn-block" disabled="@atLimit">Create project</button>
+            @if (atLimit) { <p class="hint">You've reached the plan limit.</p> }
+        </form>
+    </div>
+</div>
+@code {
+    [SupplyParameterFromQuery] public string? Limit { get; set; }
+    private Usage? usage;
+    private bool atLimit;
+    private record Row(int Id, string Name, string? Description, int Pct, int Open, DateTime CreatedAt);
+    private List<Row> rows = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        usage = await PlanService.GetUsageAsync();
+        atLimit = usage.Plan.MaxProjects is { } m && usage.Projects >= m;
+        var data = await Db.Projects.OrderByDescending(p => p.CreatedAt)
+            .Select(p => new { p.Id, p.Name, p.Description, p.CreatedAt, Total = p.Items.Count, Done = p.Items.Count(i => i.Done) }).ToListAsync();
+        rows = data.Select(d => new Row(d.Id, d.Name, d.Description, d.Total == 0 ? 0 : d.Done * 100 / d.Total, d.Total - d.Done, d.CreatedAt)).ToList();
+    }
+}

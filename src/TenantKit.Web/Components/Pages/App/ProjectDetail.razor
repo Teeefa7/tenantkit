@@ -1,0 +1,35 @@
+@page "/app/projects/{Id:int}"
+@layout AppLayout
+@attribute [Authorize(Policy = Policies.TenantMember)]
+@inject AppDbContext Db
+@inject NavigationManager Nav
+<PageTitle>@(project?.Name ?? "Project") · TenantKit</PageTitle>
+@if (project is null)
+{
+    <h1>Project not found</h1>
+    <p class="muted">It doesn't exist in this workspace.</p>
+}
+else
+{
+    <div class="page-head">
+        <div><a href="/app/projects" class="muted small">← Projects</a><h1>@project.Name</h1><p class="muted">@project.Description</p></div>
+        <AuthorizeView Policy="@Policies.TenantAdmin">
+            <form method="post" action="/app/actions/projects/@project.Id/delete" onsubmit="return confirm('Delete this project and its items?')">
+                <AntiforgeryToken /><button class="btn btn-ghost btn-sm danger">Delete project</button>
+            </form>
+        </AuthorizeView>
+    </div>
+    <TaskBoard ProjectId="project.Id" @rendermode="InteractiveServer" />
+}
+@code {
+    [Parameter] public int Id { get; set; }
+    [CascadingParameter] public HttpContext? Http { get; set; }
+    private Project? project;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The tenant filter makes another workspace's project invisible: it simply isn't found.
+        project = await Db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == Id);
+        if (project is null && Http is not null && !Http.Response.HasStarted) Http.Response.StatusCode = StatusCodes.Status404NotFound;
+    }
+}

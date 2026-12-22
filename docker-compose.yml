@@ -1,0 +1,24 @@
+# Runs TenantKit against SQL Server 2022 Developer edition.
+# Starting the sqlserver service means you accept the SQL Server EULA:
+# set ACCEPT_EULA=Y in a .env file next to this file before `docker compose up`.
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA:-N}
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:-Your_strong_password1}
+      MSSQL_PID: Developer
+    ports: ["1433:1433"]
+  web:
+    build: .
+    depends_on: [sqlserver]
+    environment:
+      Database__Provider: SqlServer
+      ConnectionStrings__SqlServer: Server=sqlserver,1433;Database=TenantKit;User Id=sa;Password=${SA_PASSWORD:-Your_strong_password1};TrustServerCertificate=True
+      Billing__Provider: ${BILLING_PROVIDER:-Simulated}
+      Billing__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-whsec_demo_local_only_change_me}
+      Billing__StripeSecretKey: ${STRIPE_SECRET_KEY:-}
+      Billing__StripePrices__Pro: ${STRIPE_PRICE_PRO:-}
+      Billing__StripePrices__Business: ${STRIPE_PRICE_BUSINESS:-}
+    ports: ["8080:8080"]
+    restart: on-failure

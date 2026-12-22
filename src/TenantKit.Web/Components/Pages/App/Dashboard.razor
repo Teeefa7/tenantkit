@@ -1,0 +1,63 @@
+@page "/app"
+@layout AppLayout
+@attribute [Authorize(Policy = Policies.TenantMember)]
+@inject AppDbContext Db
+@inject PlanService PlanService
+<PageTitle>Dashboard · TenantKit</PageTitle>
+<div class="page-head">
+    <div><h1>Good to see you, @firstName</h1><p class="muted">Here's how @tenant?.Name is doing.</p></div>
+    <a class="btn btn-primary" href="/app/projects"><Icon Name="plus" /> New project</a>
+</div>
+<Alert Kind="success" Text="@(Welcome == 1 ? "Your workspace is ready. You're on the Free plan." : null)" />
+<Alert Kind="danger" Text="@(Denied == 1 ? "Your role can't open that page." : null)" />
+@if (usage is not null)
+{
+    <div class="stats">
+        <div class="stat"><span class="stat-label">Projects</span><span class="stat-value">@usage.Projects</span></div>
+        <div class="stat"><span class="stat-label">Open work items</span><span class="stat-value">@open</span></div>
+        <div class="stat"><span class="stat-label">Completed</span><span class="stat-value">@done</span><span class="stat-sub">@(open + done == 0 ? 0 : done * 100 / (open + done))% of all items</span></div>
+        <div class="stat"><span class="stat-label">Team members</span><span class="stat-value">@usage.Members</span><span class="stat-sub">@usage.PendingInvites pending invite(s)</span></div>
+    </div>
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-head"><h2>Plan usage</h2><PlanBadge Plan="usage.Plan.Code" /></div>
+            <UsageBar Label="Projects" Used="usage.Projects" Max="usage.Plan.MaxProjects" />
+            <UsageBar Label="Team members (incl. invites)" Used="usage.Members + usage.PendingInvites" Max="usage.Plan.MaxMembers" />
+            <div class="usage-foot">
+                <span class="muted small">API access: @(usage.Plan.ApiAccess ? "included" : "not included")</span>
+                <AuthorizeView Policy="@Policies.TenantOwner"><a href="/app/billing">Manage plan →</a></AuthorizeView>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-head"><h2>Projects by progress</h2><a href="/app/projects" class="small">All projects →</a></div>
+            <ul class="progress-list">
+                @foreach (var p in progress)
+                {
+                    <li><a href="/app/projects/@p.Id">@p.Name</a><div class="bar thin"><div class="fill" style="width:@p.Pct%"></div></div><span class="muted small">@p.Pct%</span></li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+@code {
+    [SupplyParameterFromQuery] public int? Welcome { get; set; }
+    [SupplyParameterFromQuery] public int? Denied { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> Auth { get; set; } = default!;
+    private Usage? usage;
+    private Tenant? tenant;
+    private int open, done;
+    private string firstName = "";
+    private List<(int Id, string Name, int Pct)> progress = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await Auth).User;
+        firstName = (user.FindFirst(AppClaims.DisplayName)?.Value ?? "").Split(' ')[0];
+        tenant = await PlanService.CurrentTenantAsync();
+        usage = await PlanService.GetUsageAsync();
+        open = await Db.WorkItems.CountAsync(i => !i.Done);
+        done = await Db.WorkItems.CountAsync(i => i.Done);
+        var rows = await Db.Projects.Select(p => new { p.Id, p.Name, Total = p.Items.Count, Done = p.Items.Count(i => i.Done) }).ToListAsync();
+        progress = rows.Select(r => (r.Id, r.Name, r.Total == 0 ? 0 : r.Done * 100 / r.Total)).OrderByDescending(r => r.Item3).Take(6).ToList();
+    }
+}

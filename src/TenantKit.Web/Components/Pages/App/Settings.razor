@@ -1,0 +1,52 @@
+@page "/app/settings"
+@layout AppLayout
+@attribute [Authorize(Policy = Policies.TenantAdmin)]
+@inject PlanService PlanService
+@inject ApiKeyService Keys
+@inject NavigationManager Nav
+<PageTitle>API &amp; settings · TenantKit</PageTitle>
+<div class="page-head"><div><h1>API &amp; settings</h1><p class="muted">Workspace <code>@tenant?.Slug</code></p></div></div>
+@if (tenant is not null)
+{
+    <div class="grid-2">
+        <div class="card">
+            <h2>API key</h2>
+            @if (!Plans.Get(tenant.Plan).ApiAccess)
+            {
+                <p class="muted">The REST API is part of the Pro and Business plans.</p>
+            }
+            else
+            {
+                @if (newKey is not null)
+                {
+                    <div class="alert alert-success">Copy your new key now. It won't be shown again.<code class="copy">@newKey</code></div>
+                }
+                <p class="muted">Current key: <code>@(string.IsNullOrEmpty(tenant.ApiKeyPrefix) ? "none yet" : tenant.ApiKeyPrefix + "••••••••")</code></p>
+                <form method="post" @formname="rotate" @onsubmit="Rotate">
+                    <AntiforgeryToken />
+                    <button class="btn btn-primary">@(string.IsNullOrEmpty(tenant.ApiKeyPrefix) ? "Create API key" : "Rotate key")</button>
+                </form>
+                <p class="hint">Rotating replaces the old key immediately. Keys are stored as SHA-256 hashes.</p>
+            }
+        </div>
+        <div class="card">
+            <h2>Try it</h2>
+            <pre class="code">curl @(Nav.BaseUri)api/v1/projects \
+  -H "X-Api-Key: @(newKey ?? "tk_your_key")"</pre>
+            <p class="muted small">60 requests per minute per key. Full reference in <a href="/swagger">Swagger</a>.</p>
+        </div>
+    </div>
+}
+@code {
+    private Tenant? tenant;
+    private string? newKey;
+
+    protected override async Task OnInitializedAsync() => tenant = await PlanService.CurrentTenantAsync();
+
+    private async Task Rotate()
+    {
+        if (tenant is null || !Plans.Get(tenant.Plan).ApiAccess) return;
+        newKey = await Keys.RotateAsync();
+        tenant = await PlanService.CurrentTenantAsync();
+    }
+}
