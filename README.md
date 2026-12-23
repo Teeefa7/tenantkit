@@ -78,7 +78,14 @@ tests/TenantKit.Tests  xUnit integration tests with WebApplicationFactory
 
 ## Screenshots
 
-SCREENSHOT_TABLE
+| | |
+| --- | --- |
+| ![01-login-demo-accounts.png](docs/screenshots/01-login-demo-accounts.png) Sign-in with one-click demo accounts for each role | ![03-projects.png](docs/screenshots/03-projects.png) Projects in the workspace, with progress |
+| ![04-live-task-board.png](docs/screenshots/04-live-task-board.png) Live work-item board (Blazor Interactive Server) | ![05-team-roles.png](docs/screenshots/05-team-roles.png) Team with Owner, Admin and Member roles, invite links |
+| ![06-billing.png](docs/screenshots/06-billing.png) Billing: current plan, usage and history | ![07-api-key.png](docs/screenshots/07-api-key.png) Per-workspace API key, shown once, stored hashed |
+| ![08-free-plan-limit.png](docs/screenshots/08-free-plan-limit.png) Free plan limit reached: create is blocked | ![09-test-checkout.png](docs/screenshots/09-test-checkout.png) Test checkout that sends a signed Stripe event |
+| ![10-upgraded-by-webhook.png](docs/screenshots/10-upgraded-by-webhook.png) Plan upgraded by the verified webhook | ![11-platform-admin.png](docs/screenshots/11-platform-admin.png) Platform admin: MRR, plan mix, webhook events |
+| ![12-swagger.png](docs/screenshots/12-swagger.png) REST API documented in Swagger | ![00-landing.png](docs/screenshots/00-landing.png) Public landing page with pricing |
 
 All data is generated. No real customer data is used.
 
